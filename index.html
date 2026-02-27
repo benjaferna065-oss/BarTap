@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BarTab — Sistema de Comandas</title>
+<style>
+/* ── Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ── Reset & Variables ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:       #0c0e14;
+  --bg2:      #13161f;
+  --bg3:      #1a1e2b;
+  --bg4:      #222636;
+  --border:   rgba(255,255,255,0.07);
+  --amber:    #f59e0b;
+  --amber2:   #d97706;
+  --amber-g:  linear-gradient(135deg, #f59e0b, #ef4444);
+  --green:    #34d399;
+  --red:      #f87171;
+  --blue:     #60a5fa;
+  --text:     #e2e8f0;
+  --muted:    rgba(226,232,240,0.45);
+  --radius:   12px;
+  --shadow:   0 8px 32px rgba(0,0,0,0.4);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Background texture ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(245,158,11,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(239,68,68,0.03) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Header ── */
+.header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(12,14,20,0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--amber-g);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  box-shadow: 0 0 20px rgba(245,158,11,0.3);
+}
+
+.logo-text {
+  font-size: 1.3rem; font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo-text span {
+  background: var(--amber-g);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-stats {
+  display: flex; gap: 16px; align-items: center;
+}
+
+.stat-pill {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  display: flex; align-items: center; gap: 6px;
+}
+
+.stat-pill b { color: var(--amber); font-family: 'JetBrains Mono', monospace; }
+
+/* ── Layout ── */
+.container {
+  position: relative; z-index: 1;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 24px;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  animation: fadeUp .3s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card-title {
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 18px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.card-title::before {
+  content: ''; width: 3px; height: 14px;
+  background: var(--amber-g); border-radius: 2px;
+}
+
+/* ── Inputs ── */
+.field { margin-bottom: 14px; }
+
+label {
+  display: block; font-size: 0.72rem;
+  color: var(--muted); margin-bottom: 6px;
+  letter-spacing: 0.06em;
+}
+
+input, select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.88rem;
+  transition: all .2s;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: rgba(245,158,11,0.4);
+  background: var(--bg4);
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.08);
+}
+
+input::placeholder { color: rgba(255,255,255,0.2); }
+
+select option { background: var(--bg3); }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── Buttons ── */
+.btn {
+  width: 100%; padding: 11px 20px;
+  border: none; border-radius: var(--radius);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: all .2s;
+  letter-spacing: 0.04em;
+  position: relative; overflow: hidden;
+}
+
+.btn::after {
+  content: ''; position: absolute;
+  inset: 0; background: rgba(255,255,255,0);
+  transition: background .15s;
+}
+
+.btn:hover::after { background: rgba(255,255,255,0.06); }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--amber-g);
+  color: #0c0e14;
+  box-shadow: 0 4px 20px rgba(245,158,11,0.25);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 6px 28px rgba(245,158,11,0.4);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.2);
+  color: var(--red);
+}
+
+.btn-danger:hover { background: rgba(248,113,113,0.18); }
+
+.btn-success {
+  background: rgba(52,211,153,0.1);
+  border: 1px solid rgba(52,211,153,0.2);
+  color: var(--green);
+}
+
+.btn-success:hover { background: rgba(52,211,153,0.18); }
+
+.btn-sm {
+  width: auto; padding: 5px 12px;
+  font-size: 0.72rem; border-radius: 8px;
+}
+
+/* ── Cardápio ── */
+.menu-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 280px; overflow-y: auto;
+  padding-right: 4px;
+}
+
+.menu-list::-webkit-scrollbar { width: 4px; }
+.menu-list::-webkit-scrollbar-track { background: transparent; }
+.menu-list::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  animation: slideIn .2s ease;
+  transition: border-color .2s;
+}
+
+.menu-item:hover { border-color: rgba(245,158,11,0.2); }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.menu-item-name { font-size: 0.85rem; font-weight: 600; }
+.menu-item-price {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem; color: var(--amber);
+}
+
+.menu-empty {
+  text-align: center; padding: 24px;
+  color: var(--muted); font-size: 0.82rem;
+}
+
+/* ── Comandas ── */
+.comandas-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.comandas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.comanda-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: fadeUp .25s ease;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.comanda-card:hover {
+  border-color: rgba(245,158,11,0.2);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+.comanda-card.fechada {
+  opacity: 0.6;
+  border-color: rgba(52,211,153,0.2);
+}
+
+.comanda-header {
+  padding: 14px 16px;
+  background: var(--bg4);
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.comanda-name {
+  font-weight: 700; font-size: 0.95rem;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.comanda-badge {
+  font-size: 0.6rem; padding: 3px 8px;
+  border-radius: 20px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+.badge-open  { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+.badge-closed{ background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+
+.comanda-body { padding: 14px 16px; }
+
+.comanda-items { margin-bottom: 12px; }
+
+.comanda-item-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.82rem;
+}
+
+.comanda-item-row:last-child { border-bottom: none; }
+.comanda-item-qty { color: var(--muted); margin-right: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+.comanda-item-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted); }
+
+.comanda-divider {
+  height: 1px; background: var(--border);
+  margin: 10px 0;
+}
+
+.comanda-total-row {
+  display: flex; justify-content: space-between;
+  font-size: 0.8rem; color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.comanda-total-row.final {
+  font-size: 1rem; font-weight: 700;
+  color: var(--text);
+  margin-top: 6px;
+}
+
+.comanda-total-row .val {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--amber);
+}
+
+.comanda-total-row.final .val { color: var(--amber); font-size: 1.1rem; }
+
+.comanda-actions {
+  display: flex; gap: 8px; margin-top: 12px;
+}
+
+.no-comandas {
+  grid-column: 1/-1;
+  text-align: center; padding: 60px 20px;
+  color: var(--muted);
+}
+
+.no-comandas .big { font-size: 3rem; margin-bottom: 12px; }
+.no-comandas p { font-size: 0.9rem; }
+
+/* ── Nova comanda form ── */
+.nova-comanda-card {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 4px;
+  background: var(--bg3);
+  border-radius: 10px; padding: 4px;
+  margin-bottom: 20px;
+}
+
+.tab {
+  flex: 1; padding: 8px 12px;
+  border: none; background: none;
+  color: var(--muted); font-family: 'Syne', sans-serif;
+  font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; border-radius: 7px;
+  transition: all .2s; letter-spacing: 0.04em;
+}
+
+.tab.active {
+  background: var(--bg4);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Toast ── */
+.toast-container {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 1000;
+}
+
+.toast {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 0.82rem;
+  box-shadow: var(--shadow);
+  animation: toastIn .25s ease;
+  display: flex; align-items: center; gap: 8px;
+  min-width: 220px;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.toast.success { border-color: rgba(52,211,153,0.3); }
+.toast.error   { border-color: rgba(248,113,113,0.3); }
+.toast.info    { border-color: rgba(245,158,11,0.3); }
+
+/* ── Scrollbar global ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+/* ── Responsive ── */
+@media(max-width: 900px) {
+  .container { grid-template-columns: 1fr; }
+  .nova-comanda-card { grid-column: 1; grid-row: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">🍺</div>
+    <div class="logo-text">Bar<span>Tab</span></div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill">Cardápio <b id="stat-menu">0</b> itens</div>
+    <div class="stat-pill">Abertas <b id="stat-open">0</b></div>
+    <div class="stat-pill">Total do dia <b id="stat-total">R$ 0,00</b></div>
+  </div>
+</header>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- Main -->
+<div class="container">
+
+  <!-- Coluna esquerda: Cardápio + Nova Comanda -->
+  <div style="display:flex;flex-direction:column;gap:24px;">
+
+    <!-- Cardápio -->
+    <div class="card">
+      <div class="card-title">Cardápio</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('cardapio','add-item')">➕ Adicionar</button>
+        <button class="tab" onclick="switchTab('cardapio','view-menu')">📋 Ver cardápio</button>
+      </div>
+
+      <div id="cardapio-add-item" class="tab-panel active">
+        <div class="field">
+          <label>Nome da bebida</label>
+          <input type="text" id="drink-name" placeholder="Ex: Heineken 600ml" />
+        </div>
+        <div class="field">
+          <label>Preço (R$)</label>
+          <input type="number" id="drink-price" placeholder="0,00" min="0" step="0.01" />
+        </div>
+        <button class="btn btn-primary" onclick="addDrink()">Adicionar ao cardápio</button>
+      </div>
+
+      <div id="cardapio-view-menu" class="tab-panel">
+        <div class="menu-list" id="menu-list">
+          <div class="menu-empty">Nenhuma bebida cadastrada ainda.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nova Comanda -->
+    <div class="card">
+      <div class="card-title">Nova Comanda</div>
+
+      <div class="field">
+        <label>Cliente / Mesa</label>
+        <input type="text" id="client-name" placeholder="Ex: Mesa 3 ou João" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Horas no bar</label>
+          <input type="number" id="hours" placeholder="0" min="0" step="0.5" />
+        </div>
+        <div class="field">
+          <label>Valor/hora (R$) opcional</label>
+          <input type="number" id="hour-rate" placeholder="0,00" min="0" step="0.01" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Bebida</label>
+        <select id="drink-select">
+          <option value="">— Selecione uma bebida —</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Quantidade</label>
+        <input type="number" id="drink-qty" placeholder="1" min="1" value="1" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="btn btn-secondary" style="flex:1" onclick="addDrinkToOrder()">+ Adicionar bebida</button>
+        <button class="btn btn-primary" style="flex:1" onclick="createOrder()">Abrir comanda</button>
+      </div>
+
+      <!-- Preview dos itens sendo montados -->
+      <div id="order-preview" style="display:none;margin-top:16px;">
+        <div style="font-size:0.7rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;">Itens na comanda</div>
+        <div id="preview-items"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.85rem;">
+          <span style="color:var(--muted)">Subtotal bebidas</span>
+          <span style="font-family:'JetBrains Mono',monospace;color:var(--amber)" id="preview-sub">R$ 0,00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coluna direita: Comandas -->
+  <div class="card" style="grid-column:2;grid-row:1/3;">
+    <div class="comandas-header">
+      <div class="card-title" style="margin:0">Comandas</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="filterOrders('all')" id="filter-all">Todas</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterOrders('open')" id="filter-open">Abertas</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterOrders('closed')" id="filter-closed">Fechadas</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAll()">🗑 Limpar tudo</button>
+      </div>
+    </div>
+
+    <div class="comandas-grid" id="orders-container">
+      <div class="no-comandas">
+        <div class="big">🍻</div>
+        <p>Nenhuma comanda aberta ainda.<br>Crie uma nova ao lado!</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let menu    = JSON.parse(localStorage.getItem('bartab_menu')    || '[]');
+let orders  = JSON.parse(localStorage.getItem('bartab_orders')  || '[]');
+let currentItems = []; // itens sendo montados antes de criar comanda
+let filterMode = 'all';
+
+// ── Persist ────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('bartab_menu',   JSON.stringify(menu));
+  localStorage.setItem('bartab_orders', JSON.stringify(orders));
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'🍺' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.style.opacity='0', 2500);
+  setTimeout(() => t.remove(), 2800);
+}
+
+// ── Format ─────────────────────────────────────────────────────
+function fmt(v) {
+  return 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+}
+
+// ── Tabs ───────────────────────────────────────────────────────
+function switchTab(group, tab) {
+  document.querySelectorAll(`[id^="${group}-"]`).forEach(p => p.classList.remove('active'));
+  document.getElementById(`${group}-${tab}`).classList.add('active');
+  const btns = document.querySelectorAll(`.tabs .tab`);
+  // find parent tabs container
+  const panels = document.querySelectorAll(`[id^="${group}-"]`);
+  panels.forEach((p, i) => {
+    if (p.closest('.card')) {
+      const tabs = p.closest('.card').querySelectorAll('.tab');
+      tabs.forEach(b => b.classList.remove('active'));
+      panels.forEach((pp, ii) => { if(pp.id === `${group}-${tab}`) tabs[ii]?.classList.add('active'); });
+    }
+  });
+}
+
+// ── Cardápio ───────────────────────────────────────────────────
+function addDrink() {
+  const name  = document.getElementById('drink-name').value.trim();
+  const price = parseFloat(document.getElementById('drink-price').value);
+  if (!name)        { toast('Digite o nome da bebida!', 'error'); return; }
+  if (isNaN(price) || price <= 0) { toast('Digite um preço válido!', 'error'); return; }
+
+  menu.push({ id: Date.now(), name, price });
+  save();
+  document.getElementById('drink-name').value  = '';
+  document.getElementById('drink-price').value = '';
+  renderMenu();
+  updateSelects();
+  updateStats();
+  toast(`${name} adicionado ao cardápio!`, 'success');
+}
+
+function removeDrink(id) {
+  menu = menu.filter(d => d.id !== id);
+  save(); renderMenu(); updateSelects(); updateStats();
+  toast('Bebida removida.', 'info');
+}
+
+function renderMenu() {
+  const el = document.getElementById('menu-list');
+  if (!menu.length) {
+    el.innerHTML = '<div class="menu-empty">Nenhuma bebida cadastrada ainda.</div>';
+    return;
+  }
+  el.innerHTML = menu.map(d => `
+    <div class="menu-item">
+      <div>
+        <div class="menu-item-name">${d.name}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="menu-item-price">${fmt(d.price)}</div>
+        <button class="btn btn-danger btn-sm" onclick="removeDrink(${d.id})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateSelects() {
+  const sel = document.getElementById('drink-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Selecione uma bebida —</option>' +
+    menu.map(d => `<option value="${d.id}" ${d.id==cur?'selected':''}>${d.name} — ${fmt(d.price)}</option>`).join('');
+}
+
+// ── Montar comanda ─────────────────────────────────────────────
+function addDrinkToOrder() {
+  const drinkId = parseInt(document.getElementById('drink-select').value);
+  const qty     = parseInt(document.getElementById('drink-qty').value) || 1;
+  if (!drinkId) { toast('Selecione uma bebida!', 'error'); return; }
+
+  const drink = menu.find(d => d.id === drinkId);
+  if (!drink) return;
+
+  const existing = currentItems.find(i => i.drinkId === drinkId);
+  if (existing) {
+    existing.qty += qty;
+  } else {
+    currentItems.push({ drinkId, name: drink.name, price: drink.price, qty });
+  }
+
+  document.getElementById('drink-qty').value = 1;
+  renderPreview();
+  toast(`${qty}x ${drink.name} adicionado!`, 'success');
+}
+
+function removePreviewItem(drinkId) {
+  currentItems = currentItems.filter(i => i.drinkId !== drinkId);
+  renderPreview();
+}
+
+function renderPreview() {
+  const wrap = document.getElementById('order-preview');
+  if (!currentItems.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+
+  const sub = currentItems.reduce((s, i) => s + i.price * i.qty, 0);
+  document.getElementById('preview-sub').textContent = fmt(sub);
+  document.getElementById('preview-items').innerHTML = currentItems.map(i => `
+    <div class="comanda-item-row">
+      <span><span class="comanda-item-qty">${i.qty}x</span> ${i.name}</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="comanda-item-sub">${fmt(i.price * i.qty)}</span>
+        <button class="btn btn-danger btn-sm" onclick="removePreviewItem(${i.drinkId})" style="padding:2px 7px;font-size:0.65rem;">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function createOrder() {
+  const client   = document.getElementById('client-name').value.trim();
+  const hours    = parseFloat(document.getElementById('hours').value)     || 0;
+  const hourRate = parseFloat(document.getElementById('hour-rate').value) || 0;
+
+  if (!client) { toast('Informe o nome do cliente ou mesa!', 'error'); return; }
+  if (!currentItems.length) { toast('Adicione pelo menos uma bebida!', 'error'); return; }
+
+  const drinkTotal = currentItems.reduce((s, i) => s + i.price * i.qty, 0);
+  const timeTotal  = hours * hourRate;
+  const total      = drinkTotal + timeTotal;
+
+  const order = {
+    id:         Date.now(),
+    client,
+    hours,
+    hourRate,
+    items:      [...currentItems],
+    drinkTotal,
+    timeTotal,
+    total,
+    status:     'open',
+    createdAt:  new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}),
+  };
+
+  orders.unshift(order);
+  save();
+
+  // Reset form
+  currentItems = [];
+  document.getElementById('client-name').value = '';
+  document.getElementById('hours').value       = '';
+  document.getElementById('hour-rate').value   = '';
+  document.getElementById('drink-qty').value   = 1;
+  document.getElementById('order-preview').style.display = 'none';
+
+  renderOrders();
+  updateStats();
+  toast(`Comanda de ${client} aberta!`, 'success');
+}
+
+// ── Comandas ───────────────────────────────────────────────────
+function closeOrder(id) {
+  const o = orders.find(o => o.id === id);
+  if (o) { o.status = 'closed'; save(); renderOrders(); updateStats(); toast('Comanda fechada! ✅', 'success'); }
+}
+
+function deleteOrder(id) {
+  if (!confirm('Excluir esta comanda?')) return;
+  orders = orders.filter(o => o.id !== id);
+  save(); renderOrders(); updateStats();
+  toast('Comanda excluída.', 'info');
+}
+
+function filterOrders(mode) {
+  filterMode = mode;
+  ['all','open','closed'].forEach(m => {
+    document.getElementById(`filter-${m}`).style.background =
+      m === mode ? 'rgba(245,158,11,0.15)' : '';
+    document.getElementById(`filter-${m}`).style.color =
+      m === mode ? 'var(--amber)' : '';
+  });
+  renderOrders();
+}
+
+function renderOrders() {
+  const el = document.getElementById('orders-container');
+  let list = orders;
+  if (filterMode === 'open')   list = orders.filter(o => o.status === 'open');
+  if (filterMode === 'closed') list = orders.filter(o => o.status === 'closed');
+
+  if (!list.length) {
+    el.innerHTML = `<div class="no-comandas"><div class="big">🍻</div><p>${
+      filterMode === 'all' ? 'Nenhuma comanda ainda.' :
+      filterMode === 'open' ? 'Nenhuma comanda aberta.' : 'Nenhuma comanda fechada.'
+    }</p></div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(o => `
+    <div class="comanda-card ${o.status === 'closed' ? 'fechada' : ''}">
+      <div class="comanda-header">
+        <div class="comanda-name">
+          🪑 ${o.client}
+          <span style="font-size:0.7rem;color:var(--muted);font-weight:400">${o.createdAt}</span>
+        </div>
+        <span class="comanda-badge ${o.status === 'open' ? 'badge-open' : 'badge-closed'}">
+          ${o.status === 'open' ? 'Aberta' : 'Fechada'}
+        </span>
+      </div>
+      <div class="comanda-body">
+        <div class="comanda-items">
+          ${o.items.map(i => `
+            <div class="comanda-item-row">
+              <span><span class="comanda-item-qty">${i.qty}x</span> ${i.name}</span>
+              <span class="comanda-item-sub">${fmt(i.price * i.qty)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="comanda-divider"></div>
+        <div class="comanda-total-row">
+          <span>Bebidas</span>
+          <span class="val">${fmt(o.drinkTotal)}</span>
+        </div>
+        ${o.timeTotal > 0 ? `
+        <div class="comanda-total-row">
+          <span>Tempo (${o.hours}h × ${fmt(o.hourRate)})</span>
+          <span class="val">${fmt(o.timeTotal)}</span>
+        </div>` : ''}
+        <div class="comanda-total-row final">
+          <span>Total</span>
+          <span class="val">${fmt(o.total)}</span>
+        </div>
+        <div class="comanda-actions">
+          ${o.status === 'open' ? `
+            <button class="btn btn-success btn-sm" style="flex:1" onclick="closeOrder(${o.id})">✅ Fechar</button>
+          ` : ''}
+          <button class="btn btn-danger btn-sm" ${o.status==='open'?'style="flex:1"':''} onclick="deleteOrder(${o.id})">🗑 Excluir</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Stats ──────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-menu').textContent = menu.length;
+  document.getElementById('stat-open').textContent = orders.filter(o => o.status === 'open').length;
+  const total = orders.filter(o => o.status === 'closed').reduce((s, o) => s + o.total, 0);
+  document.getElementById('stat-total').textContent = fmt(total);
+}
+
+// ── Clear all ──────────────────────────────────────────────────
+function clearAll() {
+  if (!confirm('Limpar todas as comandas? O cardápio será mantido.')) return;
+  orders = [];
+  save(); renderOrders(); updateStats();
+  toast('Todas as comandas foram limpas.', 'info');
+}
+
+// ── Init ───────────────────────────────────────────────────────
+renderMenu();
+renderOrders();
+updateSelects();
+updateStats();
+</script>
+</body>
+</html>
